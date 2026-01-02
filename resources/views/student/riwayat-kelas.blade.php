@@ -105,6 +105,15 @@
             border: 3px solid white;
             box-shadow: 0 0 0 2px #7209b7;
         }
+        
+        .price-tag {
+            background: linear-gradient(135deg, #7209b7 0%, #560bad 100%);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -255,13 +264,13 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h6 class="mb-0 text-info">Nilai Rata-rata</h6>
+                                            <h6 class="mb-0 text-info">Total Investasi</h6>
                                             <h4 class="fw-bold mb-0 text-info">
-                                                {{ number_format($riwayat->avg('nilai_akhir') ?? 0, 1) }}
+                                                Rp {{ number_format($riwayat->sum('total_bayar'), 0, ',', '.') }}
                                             </h4>
                                         </div>
                                         <div class="rounded-circle bg-info bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                            <i class="bi bi-bar-chart text-info"></i>
+                                            <i class="bi bi-currency-dollar text-info"></i>
                                         </div>
                                     </div>
                                 </div>
@@ -280,6 +289,14 @@
                                 <div class="timeline-item">
                                     <div class="card history-card">
                                         <div class="card-body">
+                                            <!-- Price Tag -->
+                                            <div class="d-flex justify-content-end mb-2">
+                                                <span class="price-tag">
+                                                    <i class="bi bi-currency-dollar me-1"></i>
+                                                    Rp {{ number_format($item->total_bayar, 0, ',', '.') }}
+                                                </span>
+                                            </div>
+                                            
                                             <div class="row">
                                                 <div class="col-md-8">
                                                     <h6 class="fw-bold mb-1">{{ $item->kelas->nama_kelas ?? 'N/A' }}</h6>
@@ -310,6 +327,16 @@
                                                         <div class="col-auto">
                                                             <small class="text-muted">Kehadiran</small>
                                                             <div class="fw-bold">{{ $item->persentase_kehadiran ?? 0 }}%</div>
+                                                        </div>
+                                                        <div class="col-auto">
+                                                            <small class="text-muted">Status Bayar</small>
+                                                            <div>
+                                                                @if($item->status_pembayaran == 'lunas')
+                                                                <span class="badge bg-success">Lunas</span>
+                                                                @else
+                                                                <span class="badge bg-warning">{{ ucfirst($item->status_pembayaran) }}</span>
+                                                                @endif
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -364,6 +391,12 @@
                                             <p class="text-muted small mb-3">
                                                 {{ $item->kelas->jenisKursus->nama ?? '' }}
                                             </p>
+                                            <div class="mb-2">
+                                                <small class="text-muted">Biaya Kursus</small>
+                                                <div class="fw-bold text-primary">
+                                                    Rp {{ number_format($item->total_bayar, 0, ',', '.') }}
+                                                </div>
+                                            </div>
                                             <div class="mb-3">
                                                 <small class="text-muted d-block">Tanggal Selesai</small>
                                                 <div class="fw-medium">
@@ -381,6 +414,47 @@
                         </div>
                     </div>
                     @endif
+                    
+                    <!-- Summary Section -->
+                    <div class="card mt-4">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-3">Ringkasan Perjalanan Belajar</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="list-group list-group-flush">
+                                        <div class="list-group-item d-flex justify-content-between px-0">
+                                            <span>Total Kelas Diikuti:</span>
+                                            <strong>{{ $riwayat->count() }}</strong>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between px-0">
+                                            <span>Total Investasi Pendidikan:</span>
+                                            <strong class="text-primary">Rp {{ number_format($riwayat->sum('total_bayar'), 0, ',', '.') }}</strong>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between px-0">
+                                            <span>Rata-rata Nilai:</span>
+                                            <strong class="text-success">{{ number_format($riwayat->avg('nilai_akhir') ?? 0, 1) }}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="list-group list-group-flush">
+                                        <div class="list-group-item d-flex justify-content-between px-0">
+                                            <span>Rata-rata Kehadiran:</span>
+                                            <strong class="text-warning">{{ number_format($riwayat->avg('persentase_kehadiran') ?? 0, 1) }}%</strong>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between px-0">
+                                            <span>Kelas Lulus:</span>
+                                            <strong class="text-success">{{ $riwayat->where('status_kelulusan', 'lulus')->count() }}</strong>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between px-0">
+                                            <span>Sertifikat Diperoleh:</span>
+                                            <strong class="text-warning">{{ $riwayat->where('sertifikat_url', '!=', null)->count() }}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

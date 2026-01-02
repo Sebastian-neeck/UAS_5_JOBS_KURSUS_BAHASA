@@ -154,9 +154,26 @@ class AdminController extends Controller
         $pendaftaran = Pendaftaran::findOrFail($id);
         $pendaftaran->update([
             'status_pembayaran' => $request->status_pembayaran,
-            'metode_pembayaran' => $request->metode_pembayaran ?? $pendaftaran->metode_pembayaran,
+            'tanggal_bayar' => $request->status_pembayaran === 'lunas' ? now() : null,
         ]);
         
         return redirect()->back()->with('success', 'Status pembayaran berhasil diupdate!');
+    }
+
+    // ⬇️⬇️⬇️ METHOD BARU: Update User ⬇️⬇️⬇️
+    public function updateUser(Request $request, $id)
+    {
+        $this->checkAdmin();
+        
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,' . $id,
+            'phone' => 'nullable|string',
+        ]);
+        
+        $user = User::findOrFail($id);
+        $user->update($request->only(['name', 'email', 'phone', 'alamat']));
+        
+        return redirect()->back()->with('success', 'User berhasil diupdate!');
     }
 }

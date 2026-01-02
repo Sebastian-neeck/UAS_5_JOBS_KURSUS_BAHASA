@@ -123,6 +123,48 @@
             border-color: #06d6a0;
             color: white;
         }
+        
+        .btn-purple {
+            background-color: #7209b7;
+            border-color: #7209b7;
+            color: white;
+        }
+        
+        .btn-purple:hover {
+            background-color: #560bad;
+            border-color: #560bad;
+            color: white;
+        }
+        
+        .payment-info-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #7209b7;
+        }
+        
+        .payment-detail {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        /* Status color classes */
+        .bg-menunggu-verifikasi {
+            background-color: rgba(13, 110, 253, 0.1);
+            color: #0d6efd;
+        }
+        
+        .bg-ditolak {
+            background-color: rgba(220, 53, 69, 0.1);
+            color: #dc3545;
+        }
+        
+        .bg-expired {
+            background-color: rgba(108, 117, 125, 0.1);
+            color: #6c757d;
+        }
     </style>
 </head>
 <body>
@@ -199,6 +241,20 @@
 
                 <!-- Content -->
                 <div class="container-fluid p-4">
+                    @if(session('success'))
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle me-2"></i> {{ session('success') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
+                    @if(session('error'))
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i> {{ session('error') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
                     <!-- Page Header -->
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <div>
@@ -219,18 +275,27 @@
                     </div>
 
                     <!-- Progress Steps -->
+                    @php
+                        // Hitung status untuk progress bar
+                        $pendingCount = $pendaftaran->where('status_pembayaran', 'pending')->count();
+                        $menungguVerifikasiCount = $pendaftaran->where('status_pembayaran', 'menunggu_verifikasi')->count();
+                        $lunasCount = $pendaftaran->where('status_pembayaran', 'lunas')->count();
+                        $totalCount = $pendaftaran->count();
+                    @endphp
                     <div class="card mb-4">
                         <div class="card-body">
-                            <h6 class="fw-bold mb-3">Status Pendaftaran Terbaru</h6>
+                            <h6 class="fw-bold mb-3">Status Pendaftaran</h6>
                             <div class="step-indicator">
                                 @php
-                                    $steps = ['Daftar', 'Pembayaran', 'Verifikasi', 'Aktif'];
-                                    $currentStep = 2; // Example: Pembayaran step
+                                    $steps = ['Daftar', 'Upload Bukti', 'Verifikasi', 'Aktif'];
+                                    $currentStep = $pendingCount > 0 ? 1 : 
+                                                  ($menungguVerifikasiCount > 0 ? 2 : 
+                                                  ($lunasCount > 0 ? 4 : 1));
                                 @endphp
                                 @foreach($steps as $index => $step)
-                                <div class="step @if($index < $currentStep) completed @elseif($index == $currentStep) active @endif">
+                                <div class="step @if($index < $currentStep) completed @elseif($index == $currentStep - 1) active @endif">
                                     <div class="step-circle">
-                                        @if($index < $currentStep)
+                                        @if($index < $currentStep - 1)
                                         <i class="bi bi-check"></i>
                                         @else
                                         {{ $index + 1 }}
@@ -252,7 +317,7 @@
                                         <div>
                                             <h6 class="mb-0">Lunas</h6>
                                             <h4 class="fw-bold mb-0 text-white">
-                                                {{ $pendaftaran->where('status_pembayaran', 'lunas')->count() }}
+                                                {{ $lunasCount }}
                                             </h4>
                                         </div>
                                         <div class="rounded-circle bg-white bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
@@ -269,7 +334,7 @@
                                         <div>
                                             <h6 class="mb-0 text-warning">Pending</h6>
                                             <h4 class="fw-bold mb-0 text-warning">
-                                                {{ $pendaftaran->where('status_pembayaran', 'pending')->count() }}
+                                                {{ $pendingCount }}
                                             </h4>
                                         </div>
                                         <div class="rounded-circle bg-warning bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
@@ -284,13 +349,13 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h6 class="mb-0 text-info">Belum Bayar</h6>
+                                            <h6 class="mb-0 text-info">Menunggu Verifikasi</h6>
                                             <h4 class="fw-bold mb-0 text-info">
-                                                {{ $pendaftaran->where('status_pembayaran', 'belum_bayar')->count() }}
+                                                {{ $menungguVerifikasiCount }}
                                             </h4>
                                         </div>
                                         <div class="rounded-circle bg-info bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                            <i class="bi bi-cash-stack text-info"></i>
+                                            <i class="bi bi-hourglass-split text-info"></i>
                                         </div>
                                     </div>
                                 </div>
@@ -301,9 +366,9 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h6 class="mb-0 text-danger">Dibatalkan</h6>
+                                            <h6 class="mb-0 text-danger">Ditolak/Gagal</h6>
                                             <h4 class="fw-bold mb-0 text-danger">
-                                                {{ $pendaftaran->where('status_pembayaran', 'dibatalkan')->count() }}
+                                                {{ $pendaftaran->whereIn('status_pembayaran', ['ditolak', 'gagal'])->count() }}
                                             </h4>
                                         </div>
                                         <div class="rounded-circle bg-danger bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
@@ -325,18 +390,19 @@
                                         <span class="input-group-text bg-transparent border-end-0">
                                             <i class="bi bi-search"></i>
                                         </span>
-                                        <input type="text" class="form-control border-start-0" placeholder="Cari pendaftaran...">
+                                        <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Cari kelas...">
                                     </div>
                                     <div class="dropdown">
                                         <button class="btn btn-outline-purple dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                             <i class="bi bi-filter me-1"></i> Filter Status
                                         </button>
                                         <ul class="dropdown-menu">
-                                            <li><a class="dropdown-item" href="#">Semua</a></li>
-                                            <li><a class="dropdown-item" href="#">Lunas</a></li>
-                                            <li><a class="dropdown-item" href="#">Pending</a></li>
-                                            <li><a class="dropdown-item" href="#">Belum Bayar</a></li>
-                                            <li><a class="dropdown-item" href="#">Dibatalkan</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="filterTable('all')">Semua</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="filterTable('pending')">Pending</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="filterTable('menunggu_verifikasi')">Menunggu Verifikasi</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="filterTable('lunas')">Lunas</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="filterTable('ditolak')">Ditolak</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="filterTable('gagal')">Gagal</a></li>
                                         </ul>
                                     </div>
                                 </div>
@@ -357,23 +423,42 @@
                                             <th class="text-end pe-4">Aksi</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="pendaftaranTable">
                                         @foreach($pendaftaran as $item)
                                         @php
+                                            // STATUS COLORS & LABELS UPDATE
                                             $statusColors = [
-                                                'lunas' => 'success',
                                                 'pending' => 'warning',
-                                                'belum_bayar' => 'info',
-                                                'dibatalkan' => 'danger'
+                                                'menunggu_verifikasi' => 'info',
+                                                'lunas' => 'success',
+                                                'ditolak' => 'danger',
+                                                'gagal' => 'danger',
+                                                'expired' => 'secondary'
                                             ];
+                                            
                                             $statusIcons = [
-                                                'lunas' => 'check-circle',
                                                 'pending' => 'clock',
-                                                'belum_bayar' => 'cash-stack',
-                                                'dibatalkan' => 'x-circle'
+                                                'menunggu_verifikasi' => 'hourglass-split',
+                                                'lunas' => 'check-circle',
+                                                'ditolak' => 'x-circle',
+                                                'gagal' => 'x-circle',
+                                                'expired' => 'clock-history'
                                             ];
+                                            
+                                            $statusLabels = [
+                                                'pending' => 'Pending',
+                                                'menunggu_verifikasi' => 'Menunggu Verifikasi',
+                                                'lunas' => 'Lunas',
+                                                'ditolak' => 'Ditolak',
+                                                'gagal' => 'Gagal',
+                                                'expired' => 'Expired'
+                                            ];
+                                            
+                                            $statusColor = $statusColors[$item->status_pembayaran] ?? 'secondary';
+                                            $statusIcon = $statusIcons[$item->status_pembayaran] ?? 'circle';
+                                            $statusLabel = $statusLabels[$item->status_pembayaran] ?? ucfirst($item->status_pembayaran);
                                         @endphp
-                                        <tr>
+                                        <tr data-status="{{ $item->status_pembayaran }}" data-kelas="{{ strtolower($item->kelas->nama_kelas ?? '') }}">
                                             <td class="ps-4">
                                                 <span class="fw-bold text-purple">{{ $item->kode_pendaftaran }}</span>
                                             </td>
@@ -385,38 +470,126 @@
                                                 <div class="fw-medium">{{ $item->tanggal_daftar ? date('d/m/Y', strtotime($item->tanggal_daftar)) : 'N/A' }}</div>
                                                 <small class="text-muted">{{ $item->created_at->format('H:i') }}</small>
                                             </td>
-                                            <td class="fw-bold">
+                                            <td class="fw-bold text-primary">
                                                 Rp {{ number_format($item->total_bayar, 0, ',', '.') }}
                                             </td>
                                             <td>
-                                                <span class="status-badge bg-{{ $statusColors[$item->status_pembayaran] ?? 'secondary' }} bg-opacity-10 text-{{ $statusColors[$item->status_pembayaran] ?? 'secondary' }}">
-                                                    <i class="bi bi-{{ $statusIcons[$item->status_pembayaran] ?? 'circle' }} me-1"></i>
-                                                    {{ ucfirst($item->status_pembayaran) }}
+                                                <span class="status-badge bg-{{ $statusColor }} bg-opacity-10 text-{{ $statusColor }}">
+                                                    <i class="bi bi-{{ $statusIcon }} me-1"></i>
+                                                    {{ $statusLabel }}
                                                 </span>
                                             </td>
                                             <td>
+                                                @if($item->metode_pembayaran)
                                                 <span class="badge bg-secondary bg-opacity-10 text-secondary">
-                                                    {{ $item->metode_pembayaran ?? '-' }}
+                                                    {{ $item->metode_pembayaran }}
                                                 </span>
+                                                @else
+                                                <span class="text-muted">-</span>
+                                                @endif
                                             </td>
                                             <td class="text-end pe-4">
-                                                <div class="btn-group" role="group">
-                                                    <button type="button" class="btn btn-sm btn-outline-purple" data-bs-toggle="tooltip" title="Detail">
-                                                        <i class="bi bi-eye"></i>
-                                                    </button>
-                                                    @if($item->status_pembayaran == 'belum_bayar' || $item->status_pembayaran == 'pending')
-                                                    <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#bayarModal{{ $item->id }}" title="Bayar">
-                                                        <i class="bi bi-credit-card"></i>
-                                                    </button>
-                                                    @endif
-                                                    @if($item->status_pembayaran == 'pending')
-                                                    <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="tooltip" title="Upload Bukti">
-                                                        <i class="bi bi-upload"></i>
-                                                    </button>
-                                                    @endif
-                                                </div>
+                                                @if($item->status_pembayaran == 'pending' && !$item->metode_pembayaran)
+                                                <button type="button" class="btn btn-sm btn-purple" data-bs-toggle="modal" data-bs-target="#uploadBuktiModal{{ $item->id }}">
+                                                    <i class="bi bi-upload me-1"></i> Upload Bukti
+                                                </button>
+                                                @elseif($item->status_pembayaran == 'menunggu_verifikasi')
+                                                <button class="btn btn-sm btn-info" disabled>
+                                                    <i class="bi bi-hourglass-split me-1"></i> Menunggu Verifikasi
+                                                </button>
+                                                @elseif($item->status_pembayaran == 'lunas')
+                                                <button class="btn btn-sm btn-success" disabled>
+                                                    <i class="bi bi-check-circle me-1"></i> Lunas
+                                                </button>
+                                                @elseif($item->status_pembayaran == 'ditolak')
+                                                <button class="btn btn-sm btn-danger" disabled>
+                                                    <i class="bi bi-x-circle me-1"></i> Ditolak
+                                                </button>
+                                                @elseif($item->status_pembayaran == 'gagal')
+                                                <button class="btn btn-sm btn-danger" disabled>
+                                                    <i class="bi bi-x-circle me-1"></i> Gagal
+                                                </button>
+                                                @elseif($item->status_pembayaran == 'expired')
+                                                <button class="btn btn-sm btn-secondary" disabled>
+                                                    <i class="bi bi-clock-history me-1"></i> Expired
+                                                </button>
+                                                @endif
                                             </td>
                                         </tr>
+
+                                        <!-- Modal Upload Bukti Pembayaran -->
+                                        <div class="modal fade" id="uploadBuktiModal{{ $item->id }}" tabindex="-1">
+                                            <div class="modal-dialog modal-lg">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title"><i class="bi bi-upload me-2"></i>Upload Bukti Pembayaran</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <form action="{{ route('student.upload-bukti', $item->id) }}" method="POST" enctype="multipart/form-data">
+                                                        @csrf
+                                                        <div class="modal-body">
+                                                            <!-- Informasi Kelas -->
+                                                            <div class="payment-info-box">
+                                                                <h6><i class="bi bi-info-circle me-2"></i>Informasi Kelas</h6>
+                                                                <div class="payment-detail">
+                                                                    <span>Kelas:</span>
+                                                                    <strong>{{ $item->kelas->nama_kelas ?? 'N/A' }}</strong>
+                                                                </div>
+                                                                <div class="payment-detail">
+                                                                    <span>Kode Pendaftaran:</span>
+                                                                    <strong class="text-purple">{{ $item->kode_pendaftaran }}</strong>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <!-- Informasi Pembayaran -->
+                                                            <div class="payment-info-box">
+                                                                <h6><i class="bi bi-currency-dollar me-2"></i>Informasi Pembayaran</h6>
+                                                                <div class="payment-detail">
+                                                                    <span>Total Bayar:</span>
+                                                                    <strong class="h5 text-primary">
+                                                                        Rp {{ number_format($item->total_bayar, 0, ',', '.') }}
+                                                                    </strong>
+                                                                </div>
+                                                                <div class="payment-detail">
+                                                                    <span>Informasi Rekening:</span>
+                                                                    <strong>{{ $item->kelas->payment_account ?? 'Lihat informasi di detail kelas' }}</strong>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <!-- Form Upload -->
+                                                            <div class="row g-3">
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label">Metode Pembayaran *</label>
+                                                                    <select name="metode_pembayaran" class="form-select" required>
+                                                                        <option value="">Pilih Metode</option>
+                                                                        <option value="Transfer Bank">Transfer Bank</option>
+                                                                        <option value="E-Wallet">E-Wallet (OVO, Gopay, Dana)</option>
+                                                                        <option value="Kartu Kredit">Kartu Kredit</option>
+                                                                        <option value="QRIS">QRIS</option>
+                                                                        <option value="Lainnya">Lainnya</option>
+                                                                    </select>
+                                                                </div>
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label">Tanggal Bayar *</label>
+                                                                    <input type="date" name="tanggal_bayar" class="form-control" value="{{ date('Y-m-d') }}" required>
+                                                                </div>
+                                                                <div class="col-12">
+                                                                    <label class="form-label">Bukti Pembayaran (Gambar) *</label>
+                                                                    <input type="file" name="bukti_pembayaran" class="form-control" accept="image/*" required>
+                                                                    <small class="text-muted">Format: JPG, PNG. Max: 2MB</small>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                                            <button type="submit" class="btn btn-purple">
+                                                                <i class="bi bi-upload me-1"></i> Upload Bukti
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
                                         @endforeach
                                     </tbody>
                                 </table>
@@ -439,14 +612,23 @@
                                 <small class="text-muted">
                                     Menampilkan {{ $pendaftaran->count() }} pendaftaran
                                 </small>
-                                <nav aria-label="Page navigation">
-                                    <ul class="pagination pagination-sm mb-0">
-                                        <li class="page-item disabled"><a class="page-link" href="#">Previous</a></li>
-                                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
-                                        <li class="page-item"><a class="page-link" href="#">2</a></li>
-                                        <li class="page-item"><a class="page-link" href="#">Next</a></li>
-                                    </ul>
-                                </nav>
+                                <div>
+                                    @if($pendingCount > 0)
+                                    <span class="badge bg-warning me-2">
+                                        {{ $pendingCount }} Pending
+                                    </span>
+                                    @endif
+                                    @if($menungguVerifikasiCount > 0)
+                                    <span class="badge bg-info me-2">
+                                        {{ $menungguVerifikasiCount }} Menunggu Verifikasi
+                                    </span>
+                                    @endif
+                                    @if($lunasCount > 0)
+                                    <span class="badge bg-success">
+                                        {{ $lunasCount }} Lunas
+                                    </span>
+                                    @endif
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -454,136 +636,30 @@
             </div>
         </div>
     </div>
-
-    <!-- Modal Pembayaran -->
-    @foreach($pendaftaran->whereIn('status_pembayaran', ['belum_bayar', 'pending']) as $item)
-    <div class="modal fade" id="bayarModal{{ $item->id }}" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-credit-card me-2"></i>Pembayaran</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="card mb-3">
-                                <div class="card-body">
-                                    <h6 class="fw-bold mb-3">Detail Tagihan</h6>
-                                    <table class="table table-sm">
-                                        <tr>
-                                            <td>Kode Pendaftaran</td>
-                                            <td class="fw-bold">{{ $item->kode_pendaftaran }}</td>
-                                        </tr>
-                                        <tr>
-                                            <td>Kelas</td>
-                                            <td>{{ $item->kelas->nama_kelas }}</td>
-                                        </tr>
-                                        <tr>
-                                            <td>Total Bayar</td>
-                                            <td class="fw-bold text-primary">
-                                                Rp {{ number_format($item->total_bayar, 0, ',', '.') }}
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>Batas Waktu</td>
-                                            <td>
-                                                @php
-                                                    $dueDate = date('d/m/Y', strtotime('+2 days', strtotime($item->created_at)));
-                                                @endphp
-                                                <span class="fw-bold">{{ $dueDate }}</span>
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="card">
-                                <div class="card-body">
-                                    <h6 class="fw-bold mb-3">Metode Pembayaran</h6>
-                                    <div class="list-group">
-                                        <label class="list-group-item">
-                                            <input class="form-check-input me-2" type="radio" name="paymentMethod{{ $item->id }}" value="transfer">
-                                            Transfer Bank
-                                            <small class="d-block text-muted">Transfer ke rekening BCA, BRI, atau Mandiri</small>
-                                        </label>
-                                        <label class="list-group-item">
-                                            <input class="form-check-input me-2" type="radio" name="paymentMethod{{ $item->id }}" value="virtual_account">
-                                            Virtual Account
-                                            <small class="d-block text-muted">Bayar via VA bank pilihan Anda</small>
-                                        </label>
-                                        <label class="list-group-item">
-                                            <input class="form-check-input me-2" type="radio" name="paymentMethod{{ $item->id }}" value="credit_card">
-                                            Kartu Kredit
-                                            <small class="d-block text-muted">Visa, Mastercard, atau JCB</small>
-                                        </label>
-                                        <label class="list-group-item">
-                                            <input class="form-check-input me-2" type="radio" name="paymentMethod{{ $item->id }}" value="qris">
-                                            QRIS
-                                            <small class="d-block text-muted">Scan QR code untuk pembayaran</small>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-3">
-                        <label class="form-label">Upload Bukti Pembayaran (jika sudah transfer)</label>
-                        <input type="file" class="form-control" accept="image/*,.pdf">
-                        <small class="text-muted">Format: JPG, PNG, PDF (maks. 2MB)</small>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="button" class="btn btn-purple" onclick="processPayment({{ $item->id }})">
-                        <i class="bi bi-check-circle me-1"></i> Konfirmasi Pembayaran
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-    @endforeach
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        function processPayment(id) {
-            const radioName = 'paymentMethod' + id;
-            const selectedMethod = document.querySelector('input[name="' + radioName + '"]:checked');
-            
-            if (!selectedMethod) {
-                alert('Silakan pilih metode pembayaran terlebih dahulu.');
-                return;
-            }
-            
-            alert('Pembayaran sedang diproses...');
-            // Simulate payment processing
-            setTimeout(() => {
-                alert('Pembayaran berhasil! Status akan diperbarui dalam beberapa menit.');
-                window.location.reload();
-            }, 1000);
-        }
-        
         document.addEventListener('DOMContentLoaded', function() {
-            // Tooltips
-            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl)
-            })
-            
+            // Set tanggal bayar ke hari ini untuk semua modal
+            document.querySelectorAll('input[name="tanggal_bayar"]').forEach(input => {
+                if (!input.value) {
+                    const today = new Date().toISOString().split('T')[0];
+                    input.value = today;
+                }
+            });
+
             // Search functionality
-            const searchInput = document.querySelector('input[placeholder="Cari pendaftaran..."]');
+            const searchInput = document.getElementById('searchInput');
             if (searchInput) {
                 searchInput.addEventListener('input', function(e) {
                     const searchTerm = e.target.value.toLowerCase();
-                    const rows = document.querySelectorAll('tbody tr');
+                    const rows = document.querySelectorAll('#pendaftaranTable tr');
                     
                     rows.forEach(row => {
+                        const kelas = row.getAttribute('data-kelas') || '';
                         const code = row.querySelector('.text-purple').textContent.toLowerCase();
-                        const kelas = row.querySelectorAll('.fw-medium')[1]?.textContent.toLowerCase() || '';
                         
-                        if (code.includes(searchTerm) || kelas.includes(searchTerm)) {
+                        if (kelas.includes(searchTerm) || code.includes(searchTerm)) {
                             row.style.display = '';
                         } else {
                             row.style.display = 'none';
@@ -591,7 +667,31 @@
                     });
                 });
             }
+
+            // Alert auto dismiss
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    setTimeout(() => bsAlert.close(), 5000);
+                });
+            }, 3000);
         });
+
+        // Filter table by status
+        function filterTable(status) {
+            const rows = document.querySelectorAll('#pendaftaranTable tr');
+            
+            rows.forEach(row => {
+                const rowStatus = row.getAttribute('data-status');
+                
+                if (status === 'all' || rowStatus === status) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
     </script>
 </body>
 </html>

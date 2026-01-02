@@ -69,6 +69,26 @@
             color: white;
             border: none;
         }
+        
+        .badge-pending {
+            background-color: #ffc107;
+            color: #000;
+        }
+        
+        .badge-lunas {
+            background-color: #198754;
+            color: white;
+        }
+        
+        .badge-gagal {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .badge-menunggu-verifikasi {
+            background-color: #0dcaf0;
+            color: white;
+        }
     </style>
 </head>
 <body>
@@ -97,8 +117,13 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link active" href="{{ route('teacher.peserta') }}">
+                            <a class="nav-link active" href="{{ route('teacher.peserta', $kelas->id) }}">
                                 <i class="bi bi-people me-2"></i> Peserta
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('teacher.peserta.daftar') }}">
+                                <i class="bi bi-list-check me-2"></i> Semua Peserta
                             </a>
                         </li>
                         <hr class="my-2 opacity-25">
@@ -135,6 +160,20 @@
 
                 <!-- Content -->
                 <div class="container-fluid p-4">
+                    @if(session('success'))
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle me-2"></i> {{ session('success') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
+                    @if(session('error'))
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i> {{ session('error') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
                     <!-- Page Header -->
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <div>
@@ -152,20 +191,24 @@
                     </div>
 
                     <!-- Class Info Card -->
-                    @if(isset($kelas))
                     <div class="card class-info-card mb-4">
                         <div class="card-body">
                             <div class="row align-items-center">
                                 <div class="col-md-8">
                                     <h5 class="fw-bold mb-1">{{ $kelas->nama_kelas }}</h5>
-                                    <p class="mb-0 opacity-75">{{ $kelas->deskripsi ?? '' }}</p>
+                                    <p class="mb-0 opacity-75">{{ Str::limit($kelas->deskripsi ?? '', 150) }}</p>
                                     <div class="d-flex align-items-center mt-2">
                                         <span class="badge bg-white bg-opacity-25 me-3">
                                             <i class="bi bi-calendar me-1"></i>
                                             {{ $kelas->tanggal_mulai ? date('d/m/Y', strtotime($kelas->tanggal_mulai)) : '-' }}
                                         </span>
                                         <span class="badge bg-white bg-opacity-25 me-3">
-                                            <i class="bi bi-clock me-1"></i>{{ $kelas->jadwal ?? '-' }}
+                                            <i class="bi bi-clock me-1"></i>
+                                            @if($kelas->jadwal)
+                                                {{ \Carbon\Carbon::parse($kelas->jadwal)->format('H:i') }}
+                                            @else
+                                                -
+                                            @endif
                                         </span>
                                         <span class="badge bg-white bg-opacity-25">
                                             <i class="bi bi-person-badge me-1"></i>{{ $kelas->teacher->name ?? 'N/A' }}
@@ -174,14 +217,13 @@
                                 </div>
                                 <div class="col-md-4 text-end">
                                     <div class="text-white">
-                                        <div class="fs-1 fw-bold">{{ $peserta->count() }}</div>
-                                        <small>Peserta Terdaftar</small>
+                                        <div class="fs-1 fw-bold">{{ $peserta->count() }}/{{ $kelas->kapasitas }}</div>
+                                        <small>Peserta Terdaftar / Kapasitas</small>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    @endif
 
                     <!-- Filter Cards -->
                     <div class="row g-3 mb-4">
@@ -190,9 +232,9 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h6 class="mb-0">Aktif</h6>
+                                            <h6 class="mb-0">Pembayaran Lunas</h6>
                                             <h4 class="fw-bold mb-0 text-success">
-                                                {{ $peserta->where('status', 'aktif')->count() }}
+                                                {{ $peserta->where('status_pembayaran', 'lunas')->count() }}
                                             </h4>
                                         </div>
                                         <div class="rounded-circle bg-success bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
@@ -207,13 +249,13 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h6 class="mb-0 text-warning">Lulus</h6>
+                                            <h6 class="mb-0 text-warning">Menunggu Pembayaran</h6>
                                             <h4 class="fw-bold mb-0 text-warning">
-                                                {{ $peserta->where('status_kelulusan', 'lulus')->count() }}
+                                                {{ $peserta->where('status_pembayaran', 'pending')->count() }}
                                             </h4>
                                         </div>
                                         <div class="rounded-circle bg-warning bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                            <i class="bi bi-award text-warning"></i>
+                                            <i class="bi bi-clock text-warning"></i>
                                         </div>
                                     </div>
                                 </div>
@@ -224,13 +266,13 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h6 class="mb-0 text-info">Kehadiran >80%</h6>
+                                            <h6 class="mb-0 text-info">Menunggu Verifikasi</h6>
                                             <h4 class="fw-bold mb-0 text-info">
-                                                {{ $peserta->where('persentase_kehadiran', '>', 80)->count() }}
+                                                {{ $peserta->where('status_pembayaran', 'menunggu_verifikasi')->count() }}
                                             </h4>
                                         </div>
                                         <div class="rounded-circle bg-info bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                            <i class="bi bi-check2-square text-info"></i>
+                                            <i class="bi bi-hourglass-split text-info"></i>
                                         </div>
                                     </div>
                                 </div>
@@ -265,18 +307,7 @@
                                         <span class="input-group-text bg-transparent border-end-0">
                                             <i class="bi bi-search"></i>
                                         </span>
-                                        <input type="text" class="form-control border-start-0" placeholder="Cari peserta...">
-                                    </div>
-                                    <div class="dropdown">
-                                        <button class="btn btn-outline-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                            <i class="bi bi-filter me-1"></i> Filter
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            <li><a class="dropdown-item" href="#">Semua Peserta</a></li>
-                                            <li><a class="dropdown-item" href="#">Aktif</a></li>
-                                            <li><a class="dropdown-item" href="#">Lulus</a></li>
-                                            <li><a class="dropdown-item" href="#">Tidak Lulus</a></li>
-                                        </ul>
+                                        <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Cari peserta...">
                                     </div>
                                 </div>
                             </div>
@@ -290,28 +321,33 @@
                                             <th class="ps-4">No</th>
                                             <th>Nama Peserta</th>
                                             <th>Email</th>
+                                            <th>Status Pembayaran</th>
                                             <th>Kehadiran</th>
                                             <th>Nilai Akhir</th>
-                                            <th>Status</th>
+                                            <th>Status Kelulusan</th>
                                             <th class="text-end pe-4">Aksi</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="pesertaTable">
                                         @foreach($peserta as $index => $item)
                                         @php
-                                            $statusColors = [
-                                                'aktif' => 'success',
-                                                'selesai' => 'info',
-                                                'keluar' => 'danger'
+                                            $statusPembayaranColors = [
+                                                'pending' => 'warning',
+                                                'menunggu_verifikasi' => 'info',
+                                                'lunas' => 'success',
+                                                'ditolak' => 'danger',
+                                                'gagal' => 'danger'
                                             ];
-                                            $kelulusanColors = [
+                                            
+                                            $statusKelulusanColors = [
+                                                'proses' => 'warning',
                                                 'lulus' => 'success',
-                                                'tidak lulus' => 'danger',
-                                                'proses' => 'warning'
+                                                'tidak lulus' => 'danger'
                                             ];
+                                            
                                             $kehadiranColor = $item->persentase_kehadiran >= 80 ? 'success' : ($item->persentase_kehadiran >= 60 ? 'warning' : 'danger');
                                         @endphp
-                                        <tr>
+                                        <tr data-name="{{ strtolower($item->student->name ?? '') }}" data-email="{{ strtolower($item->student->email ?? '') }}">
                                             <td class="ps-4 fw-medium">{{ $index + 1 }}</td>
                                             <td>
                                                 <div class="d-flex align-items-center">
@@ -326,6 +362,18 @@
                                             </td>
                                             <td>{{ $item->student->email ?? 'N/A' }}</td>
                                             <td>
+                                                <span class="badge badge-{{ $statusPembayaranColors[$item->status_pembayaran] ?? 'secondary' }}">
+                                                    {{ $item->getStatusPembayaranLabelAttribute() }}
+                                                </span>
+                                                @if($item->status_pembayaran == 'menunggu_verifikasi')
+                                                <a href="{{ route('teacher.peserta.daftar') }}?status=menunggu_verifikasi" 
+                                                   class="btn btn-sm btn-outline-primary ms-2" 
+                                                   title="Verifikasi di halaman Daftar Peserta">
+                                                    <i class="bi bi-check"></i>
+                                                </a>
+                                                @endif
+                                            </td>
+                                            <td>
                                                 <div class="d-flex align-items-center">
                                                     <div class="flex-grow-1 me-3">
                                                         <div class="progress progress-sm">
@@ -336,34 +384,72 @@
                                                 </div>
                                             </td>
                                             <td>
+                                                @if($item->nilai_akhir)
                                                 <span class="fw-bold @if($item->nilai_akhir >= 75) text-success @elseif($item->nilai_akhir >= 60) text-warning @else text-danger @endif">
-                                                    {{ $item->nilai_akhir ?? '-' }}
+                                                    {{ $item->nilai_akhir }}
                                                 </span>
+                                                @else
+                                                <span class="text-muted">-</span>
+                                                @endif
                                             </td>
                                             <td>
-                                                <div class="d-flex flex-column gap-1">
-                                                    <span class="badge bg-{{ $statusColors[$item->status] ?? 'secondary' }} bg-opacity-10 text-{{ $statusColors[$item->status] ?? 'secondary' }}">
-                                                        {{ ucfirst($item->status) }}
-                                                    </span>
-                                                    <span class="badge bg-{{ $kelulusanColors[$item->status_kelulusan] ?? 'secondary' }} bg-opacity-10 text-{{ $kelulusanColors[$item->status_kelulusan] ?? 'secondary' }}">
-                                                        {{ ucfirst($item->status_kelulusan) }}
-                                                    </span>
-                                                </div>
+                                                <span class="badge bg-{{ $statusKelulusanColors[$item->status_kelulusan] ?? 'secondary' }}">
+                                                    {{ $item->getStatusKelulusanLabelAttribute() }}
+                                                </span>
                                             </td>
                                             <td class="text-end pe-4">
                                                 <div class="btn-group" role="group">
-                                                    <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="tooltip" title="Detail">
-                                                        <i class="bi bi-eye"></i>
-                                                    </button>
-                                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="tooltip" title="Edit Nilai">
-                                                        <i class="bi bi-pencil"></i>
-                                                    </button>
-                                                    <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="tooltip" title="Absensi">
-                                                        <i class="bi bi-calendar-check"></i>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#updateNilaiModal{{ $item->id }}">
+                                                        <i class="bi bi-pencil"></i> Nilai
                                                     </button>
                                                 </div>
                                             </td>
                                         </tr>
+
+                                        <!-- Modal Update Nilai -->
+                                        <div class="modal fade" id="updateNilaiModal{{ $item->id }}" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Update Nilai Peserta</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <form action="{{ route('teacher.pendaftaran.update-nilai', $item->id) }}" method="POST">
+                                                        @csrf
+                                                        <div class="modal-body">
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Nama Peserta</label>
+                                                                <input type="text" class="form-control" value="{{ $item->student->name ?? 'N/A' }}" readonly>
+                                                            </div>
+                                                            <div class="row mb-3">
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label">Nilai Akhir (0-100)</label>
+                                                                    <input type="number" name="nilai_akhir" class="form-control" 
+                                                                           value="{{ $item->nilai_akhir ?? 0 }}" min="0" max="100" step="0.1" required>
+                                                                </div>
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label">Kehadiran (%)</label>
+                                                                    <input type="number" name="persentase_kehadiran" class="form-control" 
+                                                                           value="{{ $item->persentase_kehadiran ?? 0 }}" min="0" max="100" required>
+                                                                </div>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Status Kelulusan</label>
+                                                                <select name="status_kelulusan" class="form-select" required>
+                                                                    <option value="proses" {{ $item->status_kelulusan == 'proses' ? 'selected' : '' }}>Proses</option>
+                                                                    <option value="lulus" {{ $item->status_kelulusan == 'lulus' ? 'selected' : '' }}>Lulus</option>
+                                                                    <option value="tidak lulus" {{ $item->status_kelulusan == 'tidak lulus' ? 'selected' : '' }}>Tidak Lulus</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                                            <button type="submit" class="btn btn-success">Simpan</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
                                         @endforeach
                                     </tbody>
                                 </table>
@@ -383,14 +469,6 @@
                                 <small class="text-muted">
                                     Menampilkan {{ $peserta->count() }} peserta
                                 </small>
-                                <div>
-                                    <button class="btn btn-sm btn-outline-success me-2">
-                                        <i class="bi bi-download me-1"></i> Export Data
-                                    </button>
-                                    <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#tambahNilaiModal">
-                                        <i class="bi bi-plus-circle me-1"></i> Input Nilai
-                                    </button>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -399,76 +477,19 @@
         </div>
     </div>
 
-    <!-- Modal Input Nilai -->
-    <div class="modal fade" id="tambahNilaiModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Input Nilai Peserta</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <form>
-                        <div class="mb-3">
-                            <label class="form-label">Pilih Peserta</label>
-                            <select class="form-select">
-                                <option value="">Pilih Peserta</option>
-                                @foreach($peserta as $item)
-                                <option value="{{ $item->id }}">{{ $item->student->name ?? 'N/A' }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Nilai Tugas</label>
-                                <input type="number" class="form-control" min="0" max="100" placeholder="0-100">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Nilai Ujian</label>
-                                <input type="number" class="form-control" min="0" max="100" placeholder="0-100">
-                            </div>
-                        </div>
-                        <div class="mb-3 mt-3">
-                            <label class="form-label">Kehadiran (%)</label>
-                            <input type="number" class="form-control" min="0" max="100" placeholder="0-100">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Status Kelulusan</label>
-                            <select class="form-select">
-                                <option value="proses">Proses</option>
-                                <option value="lulus">Lulus</option>
-                                <option value="tidak lulus">Tidak Lulus</option>
-                            </select>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="button" class="btn btn-success">Simpan Nilai</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Tooltips
-            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl)
-            })
-            
             // Search functionality
-            const searchInput = document.querySelector('input[placeholder="Cari peserta..."]');
+            const searchInput = document.getElementById('searchInput');
             if (searchInput) {
                 searchInput.addEventListener('input', function(e) {
                     const searchTerm = e.target.value.toLowerCase();
-                    const rows = document.querySelectorAll('tbody tr');
+                    const rows = document.querySelectorAll('#pesertaTable tr');
                     
                     rows.forEach(row => {
-                        const name = row.querySelectorAll('.fw-medium')[1]?.textContent.toLowerCase() || '';
-                        const email = row.querySelectorAll('td')[2]?.textContent.toLowerCase() || '';
+                        const name = row.getAttribute('data-name') || '';
+                        const email = row.getAttribute('data-email') || '';
                         
                         if (name.includes(searchTerm) || email.includes(searchTerm)) {
                             row.style.display = '';

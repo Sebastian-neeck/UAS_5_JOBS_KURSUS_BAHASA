@@ -137,11 +137,13 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
+        // Simpan jenis kursus untuk referensi harga
+        $jenisKursusModels = [];
         foreach ($jenisKursus as $kursus) {
-            JenisKursus::create($kursus);
+            $jenisKursusModels[] = JenisKursus::create($kursus);
         }
 
-        // Buat kelas untuk setiap teacher - SESUAIKAN DENGAN ENUM STATUS
+        // Buat kelas untuk setiap teacher - TAMBAHKAN FIELD HARGA
         $kelasData = [
             // Kelas untuk Sarah Johnson (teacher 1 - user id 2)
             [
@@ -149,12 +151,16 @@ class DatabaseSeeder extends Seeder
                 'teacher_id' => 2,
                 'nama_kelas' => 'English Basic Morning Class',
                 'kode_kelas' => 'ENG-BASIC-001',
+                'harga' => 1500000.00, // TAMBAHKAN HARGA
+                'payment_method' => 'transfer',
+                'payment_account' => 'BCA 1234567890 a.n. Sarah Johnson',
+                'payment_instructions' => 'Transfer sebelum 3 hari kerja setelah pendaftaran',
                 'tanggal_mulai' => now()->addDays(10)->format('Y-m-d'),
                 'tanggal_selesai' => now()->addDays(10 + 60)->format('Y-m-d'),
                 'jadwal' => '08:00:00',
                 'kapasitas' => 20,
                 'terisi' => 0,
-                'status' => 'buka', // SESUAIKAN: 'buka', 'tutup', 'berjalan', 'selesai'
+                'status' => 'buka',
                 'deskripsi' => 'Kelas pagi untuk pemula bahasa Inggris',
             ],
             [
@@ -162,12 +168,16 @@ class DatabaseSeeder extends Seeder
                 'teacher_id' => 2,
                 'nama_kelas' => 'Business English Intensive',
                 'kode_kelas' => 'BUS-ENG-001',
+                'harga' => 2500000.00, // TAMBAHKAN HARGA
+                'payment_method' => 'transfer',
+                'payment_account' => 'BCA 2345678901 a.n. Sarah Johnson',
+                'payment_instructions' => 'Transfer maksimal 7 hari setelah pendaftaran',
                 'tanggal_mulai' => now()->addDays(5)->format('Y-m-d'),
                 'tanggal_selesai' => now()->addDays(5 + 90)->format('Y-m-d'),
                 'jadwal' => '18:00:00',
                 'kapasitas' => 15,
                 'terisi' => 0,
-                'status' => 'berjalan', // SESUAIKAN: 'buka', 'tutup', 'berjalan', 'selesai'
+                'status' => 'berjalan',
                 'deskripsi' => 'Kelas intensif bahasa Inggris bisnis',
             ],
 
@@ -177,12 +187,16 @@ class DatabaseSeeder extends Seeder
                 'teacher_id' => 3,
                 'nama_kelas' => 'Mandarin Pemula',
                 'kode_kelas' => 'MAND-BASIC-001',
+                'harga' => 2000000.00, // TAMBAHKAN HARGA
+                'payment_method' => 'transfer',
+                'payment_account' => 'BCA 3456789012 a.n. Ahmad Wijaya',
+                'payment_instructions' => 'Transfer ke rekening di atas, konfirmasi via WhatsApp',
                 'tanggal_mulai' => now()->addDays(15)->format('Y-m-d'),
                 'tanggal_selesai' => now()->addDays(15 + 90)->format('Y-m-d'),
                 'jadwal' => '09:00:00',
                 'kapasitas' => 25,
                 'terisi' => 0,
-                'status' => 'buka', // SESUAIKAN: 'buka', 'tutup', 'berjalan', 'selesai'
+                'status' => 'buka',
                 'deskripsi' => 'Kelas bahasa Mandarin untuk pemula',
             ],
             [
@@ -190,12 +204,16 @@ class DatabaseSeeder extends Seeder
                 'teacher_id' => 3,
                 'nama_kelas' => 'TOEFL Masterclass',
                 'kode_kelas' => 'TOEFL-001',
+                'harga' => 3000000.00, // TAMBAHKAN HARGA
+                'payment_method' => 'transfer',
+                'payment_account' => 'BCA 4567890123 a.n. Ahmad Wijaya',
+                'payment_instructions' => 'Pembayaran bisa dicicil 2x',
                 'tanggal_mulai' => now()->addDays(20)->format('Y-m-d'),
                 'tanggal_selesai' => now()->addDays(20 + 120)->format('Y-m-d'),
                 'jadwal' => '16:00:00',
                 'kapasitas' => 12,
                 'terisi' => 0,
-                'status' => 'berjalan', // SESUAIKAN: 'buka', 'tutup', 'berjalan', 'selesai'
+                'status' => 'berjalan',
                 'deskripsi' => 'Kelas persiapan TOEFL dengan garansi skor 550+',
             ],
 
@@ -205,12 +223,16 @@ class DatabaseSeeder extends Seeder
                 'teacher_id' => 4,
                 'nama_kelas' => 'Japanese Basic Course',
                 'kode_kelas' => 'JPN-BASIC-001',
+                'harga' => 1800000.00, // TAMBAHKAN HARGA
+                'payment_method' => 'transfer',
+                'payment_account' => 'BCA 5678901234 a.n. Lisa Chen',
+                'payment_instructions' => 'Transfer full sebelum kelas dimulai',
                 'tanggal_mulai' => now()->addDays(7)->format('Y-m-d'),
                 'tanggal_selesai' => now()->addDays(7 + 90)->format('Y-m-d'),
                 'jadwal' => '10:00:00',
                 'kapasitas' => 18,
                 'terisi' => 0,
-                'status' => 'selesai', // SESUAIKAN: 'buka', 'tutup', 'berjalan', 'selesai'
+                'status' => 'selesai',
                 'deskripsi' => 'Belajar bahasa Jepang dari dasar',
             ],
             [
@@ -218,12 +240,16 @@ class DatabaseSeeder extends Seeder
                 'teacher_id' => 4,
                 'nama_kelas' => 'Mandarin Conversation',
                 'kode_kelas' => 'MAND-CONV-001',
+                'harga' => 2200000.00, // HARGA BISA BERBEDA DARI JENIS KURSUS
+                'payment_method' => 'transfer',
+                'payment_account' => 'BCA 6789012345 a.n. Lisa Chen',
+                'payment_instructions' => 'Diskon 10% untuk pendaftaran kelompok',
                 'tanggal_mulai' => now()->addDays(30)->format('Y-m-d'),
                 'tanggal_selesai' => now()->addDays(30 + 90)->format('Y-m-d'),
                 'jadwal' => '19:00:00',
                 'kapasitas' => 20,
                 'terisi' => 0,
-                'status' => 'buka', // SESUAIKAN: 'buka', 'tutup', 'berjalan', 'selesai'
+                'status' => 'buka',
                 'deskripsi' => 'Kelas percakapan bahasa Mandarin',
             ],
             [
@@ -231,12 +257,16 @@ class DatabaseSeeder extends Seeder
                 'teacher_id' => 4,
                 'nama_kelas' => 'Korean Language Basic',
                 'kode_kelas' => 'KOR-BASIC-001',
+                'harga' => 1700000.00, // TAMBAHKAN HARGA
+                'payment_method' => 'transfer',
+                'payment_account' => 'BCA 7890123456 a.n. Lisa Chen',
+                'payment_instructions' => 'Early bird discount 15% sebelum tanggal mulai',
                 'tanggal_mulai' => now()->addDays(3)->format('Y-m-d'),
                 'tanggal_selesai' => now()->addDays(3 + 84)->format('Y-m-d'),
                 'jadwal' => '14:00:00',
                 'kapasitas' => 22,
                 'terisi' => 0,
-                'status' => 'buka', // SESUAIKAN: 'buka', 'tutup', 'berjalan', 'selesai'
+                'status' => 'buka',
                 'deskripsi' => 'Belajar bahasa Korea untuk pemula',
             ],
         ];
@@ -245,7 +275,7 @@ class DatabaseSeeder extends Seeder
             Kelas::create($kelas);
         }
 
-        // Buat pendaftaran untuk setiap student
+        // Buat pendaftaran untuk setiap student - DIUPDATE DENGAN HARGA KELAS
         $allStudents = User::where('role', 'student')->get();
         $allKelas = Kelas::all();
         
@@ -261,19 +291,25 @@ class DatabaseSeeder extends Seeder
                 $status = $statusPembayaran[array_rand($statusPembayaran)];
                 $kelulusan = $statusKelulusan[array_rand($statusKelulusan)];
                 
+                // Gunakan harga dari kelas, bukan jenis kursus
+                $hargaKelas = $kelas->harga > 0 ? $kelas->harga : $kelas->jenisKursus->harga;
+                
                 Pendaftaran::create([
                     'student_id' => $student->id,
                     'kelas_id' => $kelas->id,
                     'kode_pendaftaran' => 'REG-' . Str::upper(Str::random(8)),
                     'tanggal_daftar' => now()->subDays(rand(1, 60)),
                     'status_pembayaran' => $status,
-                    'total_bayar' => $kelas->jenisKursus->harga,
+                    'total_bayar' => $hargaKelas, // GUNAKAN HARGA KELAS
                     'metode_pembayaran' => $status == 'lunas' ? $metodePembayaran[array_rand($metodePembayaran)] : null,
                     'tanggal_bayar' => $status == 'lunas' ? now()->subDays(rand(1, 30)) : null,
                     'status_kelulusan' => $kelulusan,
                     'nilai_akhir' => $kelulusan == 'lulus' ? rand(75, 95) : ($kelulusan == 'tidak lulus' ? rand(40, 65) : null),
                     'persentase_kehadiran' => $kelulusan == 'lulus' ? rand(80, 100) : ($kelulusan == 'tidak lulus' ? rand(50, 79) : rand(60, 100)),
                     'sertifikat_url' => $kelulusan == 'lulus' && rand(0, 1) ? 'certificates/' . Str::random(10) . '.pdf' : null,
+                    'bukti_transfer' => $status == 'lunas' ? 'bukti-transfer/' . Str::random(10) . '.jpg' : null,
+                    'verified_at' => $status == 'lunas' ? now()->subDays(rand(1, 10)) : null,
+                    'verified_by' => $status == 'lunas' ? 1 : null,
                     'catatan' => $kelulusan == 'tidak lulus' ? 'Perlu remedial' : ($status == 'gagal' ? 'Pembayaran gagal' : null),
                 ]);
                 

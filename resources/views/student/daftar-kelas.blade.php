@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Daftar Kelas - Student</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
@@ -76,6 +77,18 @@
             background: linear-gradient(135deg, #7209b7 0%, #560bad 100%);
             color: white;
             border: none;
+        }
+        
+        .btn-purple {
+            background-color: #7209b7;
+            border-color: #7209b7;
+            color: white;
+        }
+        
+        .btn-purple:hover {
+            background-color: #560bad;
+            border-color: #560bad;
+            color: white;
         }
     </style>
 </head>
@@ -169,13 +182,27 @@
                         </div>
                     </div>
 
+                    @if(session('success'))
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle me-2"></i> {{ session('success') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
+                    @if(session('error'))
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i> {{ session('error') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
                     <!-- Filter Section -->
                     <div class="card filter-card mb-4">
                         <div class="card-body">
                             <h6 class="fw-bold text-white mb-3"><i class="bi bi-funnel me-2"></i> Filter Kelas</h6>
                             <div class="row g-3">
                                 <div class="col-md-4">
-                                    <select class="form-select">
+                                    <select class="form-select" id="filterJenis">
                                         <option value="">Semua Jenis Kursus</option>
                                         @foreach($jenisKursus as $jenis)
                                         <option value="{{ $jenis->id }}">{{ $jenis->nama }}</option>
@@ -183,7 +210,7 @@
                                     </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <select class="form-select">
+                                    <select class="form-select" id="filterLevel">
                                         <option value="">Semua Level</option>
                                         <option value="Pemula">Pemula</option>
                                         <option value="Menengah">Menengah</option>
@@ -191,12 +218,10 @@
                                     </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <select class="form-select">
-                                        <option value="">Semua Jadwal</option>
-                                        <option value="pagi">Pagi</option>
-                                        <option value="siang">Siang</option>
-                                        <option value="malam">Malam</option>
-                                        <option value="weekend">Weekend</option>
+                                    <select class="form-select" id="filterStatus">
+                                        <option value="">Semua Status</option>
+                                        <option value="buka">Buka</option>
+                                        <option value="berjalan">Berjalan</option>
                                     </select>
                                 </div>
                             </div>
@@ -205,7 +230,7 @@
 
                     <!-- Available Classes Grid -->
                     @if($availableClasses->count() > 0)
-                    <div class="row">
+                    <div class="row" id="classesContainer">
                         @foreach($availableClasses as $class)
                         @php
                             $levelColors = [
@@ -216,11 +241,27 @@
                             $levelColor = $levelColors[$class->jenisKursus->level] ?? 'secondary';
                             
                             // Check if class is full
-                            $currentStudents = $class->pendaftaran->count() ?? 0;
+                            $currentStudents = $class->terisi ?? 0;
                             $isFull = $currentStudents >= $class->kapasitas;
                             $availableSeats = $class->kapasitas - $currentStudents;
+                            
+                            // Check if already registered
+                            $alreadyRegistered = false;
+                            if(auth()->check() && auth()->user()->role == 'student') {
+                                $alreadyRegistered = auth()->user()->pendaftaran()
+                                    ->where('kelas_id', $class->id)
+                                    ->exists();
+                            }
+                            
+                            // Tentukan harga yang ditampilkan
+                            $hargaTampil = $class->harga ?? $class->jenisKursus->harga ?? 0;
+                            $hargaAsli = $class->jenisKursus->harga ?? 0;
+                            $adaDiskon = $class->harga && $class->harga != $class->jenisKursus->harga;
                         @endphp
-                        <div class="col-xl-4 col-lg-6 mb-4">
+                        <div class="col-xl-4 col-lg-6 mb-4 class-item" 
+                             data-jenis="{{ $class->jenis_kursus_id }}"
+                             data-level="{{ $class->jenisKursus->level ?? '' }}"
+                             data-status="{{ $class->status }}">
                             <div class="card available-class-card h-100">
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-start mb-3">
@@ -228,7 +269,7 @@
                                             <h5 class="card-title fw-bold mb-1">{{ $class->nama_kelas }}</h5>
                                             <div class="d-flex align-items-center">
                                                 <span class="badge bg-{{ $levelColor }} bg-opacity-10 text-{{ $levelColor }} me-2">
-                                                    {{ $class->jenisKursus->level }}
+                                                    {{ $class->jenisKursus->level ?? 'N/A' }}
                                                 </span>
                                                 @if($isFull)
                                                 <span class="badge-full badge">Penuh</span>
@@ -241,14 +282,21 @@
                                         </div>
                                         <div class="text-end">
                                             <h4 class="fw-bold text-primary mb-0">
-                                                Rp {{ number_format($class->jenisKursus->harga, 0, ',', '.') }}
+                                                Rp {{ number_format($hargaTampil, 0, ',', '.') }}
                                             </h4>
-                                            <small class="text-muted">per kursus</small>
+                                            @if($adaDiskon)
+                                                <small class="text-muted">
+                                                    <s>Rp {{ number_format($hargaAsli, 0, ',', '.') }}</s>
+                                                    <span class="badge bg-success ms-1">Diskon!</span>
+                                                </small>
+                                            @else
+                                                <small class="text-muted">per kursus</small>
+                                            @endif
                                         </div>
                                     </div>
                                     
                                     <p class="card-text text-muted mb-3">
-                                        {{ Str::limit($class->deskripsi, 120) }}
+                                        {{ Str::limit($class->deskripsi ?? 'Tidak ada deskripsi', 120) }}
                                     </p>
                                     
                                     <div class="row g-2 mb-3">
@@ -295,28 +343,58 @@
                                                 <i class="bi bi-hourglass text-info me-2"></i>
                                                 <div>
                                                     <small class="text-muted">Durasi</small>
-                                                    <div class="fw-medium">{{ $class->jenisKursus->durasi_jam }} jam</div>
+                                                    <div class="fw-medium">{{ $class->jenisKursus->durasi_jam ?? 0 }} jam</div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
                                     
+                                    <!-- Tambahkan informasi pembayaran -->
+                                    @if($class->payment_method)
+                                    <div class="alert alert-light border mb-3 py-2">
+                                        <small>
+                                            <i class="bi bi-info-circle text-info me-1"></i>
+                                            <strong>Pembayaran:</strong> 
+                                            @php
+                                                $paymentMethods = [
+                                                    'transfer' => 'Transfer Bank',
+                                                    'e_wallet' => 'E-Wallet',
+                                                    'qris' => 'QRIS',
+                                                    'cash' => 'Tunai',
+                                                    'lainnya' => 'Lainnya'
+                                                ];
+                                                $paymentMethod = $paymentMethods[$class->payment_method] ?? $class->payment_method;
+                                            @endphp
+                                            {{ $paymentMethod }} 
+                                            ke {{ Str::limit($class->payment_account ?? 'Rekening Teacher', 30) }}
+                                        </small>
+                                    </div>
+                                    @endif
+                                    
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
                                             <small class="text-muted">Jenis Kursus</small>
-                                            <div class="fw-bold">{{ $class->jenisKursus->nama }}</div>
+                                            <div class="fw-bold">{{ $class->jenisKursus->nama ?? 'N/A' }}</div>
                                         </div>
-                                       @if($isFull)
-                                             <button class="btn btn-outline-secondary" disabled>
-                                                 <i class="bi bi-x-circle me-1"></i> Kelas Penuh
-                                                 </button>
-                                            @else
-                                                <form action="{{ route('student.daftar', $class->id) }}" method="POST" class="d-inline">
-                                            @csrf
-                                                <button type="submit" class="btn btn-purple">
+                                        
+                                        @if($alreadyRegistered)
+                                            <button class="btn btn-success" disabled>
+                                                <i class="bi bi-check-circle me-1"></i> Sudah Terdaftar
+                                            </button>
+                                        @elseif($isFull)
+                                            <button class="btn btn-outline-secondary" disabled>
+                                                <i class="bi bi-x-circle me-1"></i> Kelas Penuh
+                                            </button>
+                                        @else
+                                            <!-- Modal Trigger Button - DIUBAH -->
+                                            <button type="button" class="btn btn-purple show-confirm-modal"
+                                                    data-kelas-id="{{ $class->id }}"
+                                                    data-kelas-nama="{{ $class->nama_kelas }}"
+                                                    data-kelas-jenis="{{ $class->jenisKursus->nama ?? '' }}"
+                                                    data-kelas-level="{{ $class->jenisKursus->level ?? '' }}"
+                                                    data-kelas-harga="{{ $hargaTampil }}">
                                                 <i class="bi bi-plus-circle me-1"></i> Daftar Sekarang
                                             </button>
-                                         </form>
                                         @endif
                                     </div>
                                 </div>
@@ -340,17 +418,130 @@
         </div>
     </div>
 
+    <!-- Single Confirmation Modal -->
+    <div class="modal fade" id="confirmModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Konfirmasi Pendaftaran</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalBodyContent">
+                    <!-- Content akan diisi via JavaScript -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <form id="daftarForm" method="POST">
+                        @csrf
+                        <button type="submit" class="btn btn-purple">
+                            <i class="bi bi-check-circle me-1"></i> Ya, Daftar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Filter functionality
-            const filterSelects = document.querySelectorAll('.filter-card select');
-            filterSelects.forEach(select => {
-                select.addEventListener('change', function() {
-                    // This would normally filter the classes via AJAX
-                    console.log('Filter changed:', this.value);
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const confirmModal = new bootstrap.Modal(document.getElementById('confirmModal'));
+            let currentKelasId = null;
+            
+            // Event handler untuk semua tombol "Daftar Sekarang"
+            document.querySelectorAll('.show-confirm-modal').forEach(button => {
+                button.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    currentKelasId = this.getAttribute('data-kelas-id');
+                    const kelasNama = this.getAttribute('data-kelas-nama');
+                    const kelasJenis = this.getAttribute('data-kelas-jenis');
+                    const kelasLevel = this.getAttribute('data-kelas-level');
+                    const kelasHarga = this.getAttribute('data-kelas-harga');
+                    
+                    // Isi konten modal
+                    document.getElementById('modalBodyContent').innerHTML = `
+                        <div class="alert alert-info">
+                            <strong>Detail Kelas:</strong><br>
+                            ${kelasNama}<br>
+                            <small class="text-muted">${kelasJenis} - ${kelasLevel}</small>
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <strong>Total Pembayaran:</strong>
+                            <div class="h4">Rp ${formatRupiah(kelasHarga)}</div>
+                        </div>
+                        
+                        <p class="mb-0">Yakin ingin mendaftar kelas ini?</p>
+                    `;
+                    
+                    // Set form action
+                    document.getElementById('daftarForm').action = `/student/daftar/${currentKelasId}`;
+                    
+                    // Show modal
+                    confirmModal.show();
                 });
             });
+            
+            // Handle form submission
+            document.getElementById('daftarForm').addEventListener('submit', function(e) {
+                const submitBtn = this.querySelector('button[type="submit"]');
+                submitBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Memproses...';
+                submitBtn.disabled = true;
+                
+                // Form akan submit secara normal
+                // No additional JavaScript needed
+            });
+            
+            // Filter functionality
+            const filterJenis = document.getElementById('filterJenis');
+            const filterLevel = document.getElementById('filterLevel');
+            const filterStatus = document.getElementById('filterStatus');
+            const classItems = document.querySelectorAll('.class-item');
+
+            function filterClasses() {
+                const jenisValue = filterJenis.value;
+                const levelValue = filterLevel.value;
+                const statusValue = filterStatus.value;
+                let visibleCount = 0;
+
+                classItems.forEach(item => {
+                    const jenisMatch = !jenisValue || item.getAttribute('data-jenis') === jenisValue;
+                    const levelMatch = !levelValue || item.getAttribute('data-level') === levelValue;
+                    const statusMatch = !statusValue || item.getAttribute('data-status') === statusValue;
+
+                    if (jenisMatch && levelMatch && statusMatch) {
+                        item.style.display = 'block';
+                        visibleCount++;
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+
+                // Update counter
+                const counterBadge = document.querySelector('.badge.bg-purple.bg-opacity-10');
+                if (counterBadge) {
+                    counterBadge.innerHTML = `<i class="bi bi-journals me-1"></i> Total: ${visibleCount} Kelas Tersedia`;
+                }
+            }
+
+            filterJenis.addEventListener('change', filterClasses);
+            filterLevel.addEventListener('change', filterClasses);
+            filterStatus.addEventListener('change', filterClasses);
+            
+            // Alert auto dismiss
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    setTimeout(() => bsAlert.close(), 5000);
+                });
+            }, 3000);
+            
+            function formatRupiah(angka) {
+                return parseInt(angka).toLocaleString('id-ID');
+            }
         });
     </script>
 </body>

@@ -69,7 +69,6 @@
             font-size: 0.75rem;
         }
         
-        /* Tambahan untuk form logout */
         .logout-form {
             margin: 0;
             padding: 0;
@@ -85,6 +84,14 @@
         .logout-btn:hover {
             color: white;
             background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .payment-info {
+            background: linear-gradient(135deg, #06d6a0 0%, #0a9396 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
         }
     </style>
 </head>
@@ -114,7 +121,7 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('teacher.peserta.*') ? 'active' : '' }}" href="{{ route('teacher.peserta.daftar') }}">
+                            <a class="nav-link" href="{{ route('teacher.peserta.daftar') }}">
                                 <i class="bi bi-people me-2"></i> Daftar Peserta
                             </a>
                         </li>
@@ -125,7 +132,6 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <!-- PERBAIKAN FORM LOGOUT -->
                             <form method="POST" action="{{ route('logout') }}" class="logout-form">
                                 @csrf
                                 <button type="submit" class="logout-btn w-100 text-start rounded">
@@ -147,7 +153,6 @@
                         </a>
                         <div class="d-flex align-items-center">
                             <span class="badge bg-success me-3">Teacher Panel</span>
-                            <!-- Tambah logout button di navbar juga -->
                             <form method="POST" action="{{ route('logout') }}" class="d-inline">
                                 @csrf
                                 <button type="submit" class="btn btn-sm btn-outline-danger ms-2">
@@ -158,8 +163,22 @@
                     </div>
                 </nav>
 
-                <!-- Content (SAMA SEPERTI SEBELUMNYA) -->
+                <!-- Content -->
                 <div class="container-fluid p-4">
+                    @if(session('success'))
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle me-2"></i> {{ session('success') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
+                    @if(session('error'))
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i> {{ session('error') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
                     <!-- Page Header -->
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <div>
@@ -220,13 +239,13 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h6 class="mb-0 text-primary">Draft</h6>
+                                            <h6 class="mb-0 text-primary">Pendapatan</h6>
                                             <h4 class="fw-bold mb-0 text-primary">
-                                                {{ $kelas->where('status', 'draft')->count() }}
+                                                Rp {{ number_format($kelas->sum('harga') * $kelas->sum('peserta_count'), 0, ',', '.') }}
                                             </h4>
                                         </div>
                                         <div class="rounded-circle bg-primary bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                            <i class="bi bi-hourglass text-primary"></i>
+                                            <i class="bi bi-cash-coin text-primary"></i>
                                         </div>
                                     </div>
                                 </div>
@@ -271,8 +290,8 @@
                                 'tutup' => 'lock'
                             ];
                             $statusLabels = [
-                                'buka' => 'Buka',
-                                'berjalan' => 'Berjalan',
+                                'buka' => 'Buka Pendaftaran',
+                                'berjalan' => 'Sedang Berjalan',
                                 'draft' => 'Draft',
                                 'selesai' => 'Selesai',
                                 'tutup' => 'Tutup'
@@ -299,14 +318,52 @@
                                                 <i class="bi bi-three-dots-vertical"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end">
-                                                <li><a class="dropdown-item" href="#"><i class="bi bi-pencil me-2"></i>Edit</a></li>
-                                                <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>Detail</a></li>
-                                                <li><a class="dropdown-item" href="{{ route('teacher.peserta', $item->id) }}"><i class="bi bi-people me-2"></i>Peserta</a></li>
+                                                <li>
+                                                    <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#editKelasModal{{ $item->id }}">
+                                                        <i class="bi bi-pencil me-2"></i>Edit
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#paymentModal{{ $item->id }}">
+                                                        <i class="bi bi-credit-card me-2"></i>Edit Pembayaran
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" href="{{ route('teacher.peserta', $item->id) }}">
+                                                        <i class="bi bi-people me-2"></i>Peserta
+                                                    </a>
+                                                </li>
                                                 <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Hapus</a></li>
+                                                <li>
+                                                    <form action="{{ route('teacher.kelas.delete', $item->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus kelas ini?')">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="dropdown-item text-danger">
+                                                            <i class="bi bi-trash me-2"></i>Hapus
+                                                        </button>
+                                                    </form>
+                                                </li>
                                             </ul>
                                         </div>
                                     </div>
+                                    
+                                    <!-- Payment Info -->
+                                    @if($item->harga > 0)
+                                    <div class="payment-info mb-3">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-0">Harga Kelas</h6>
+                                                <h4 class="fw-bold mb-0">Rp {{ number_format($item->harga, 0, ',', '.') }}</h4>
+                                            </div>
+                                            <div class="text-end">
+                                                <small class="opacity-75">{{ $item->getPaymentMethodLabelAttribute() }}</small>
+                                            </div>
+                                        </div>
+                                        @if($item->payment_account)
+                                        <small class="opacity-75 d-block mt-2">{{ Str::limit($item->payment_account, 80) }}</small>
+                                        @endif
+                                    </div>
+                                    @endif
                                     
                                     <p class="card-text text-muted mb-3">
                                         {{ $item->deskripsi ? Str::limit($item->deskripsi, 100) : 'Tidak ada deskripsi' }}
@@ -353,6 +410,54 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Modal Edit Pembayaran -->
+                        <div class="modal fade" id="paymentModal{{ $item->id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title"><i class="bi bi-credit-card me-2"></i>Edit Informasi Pembayaran</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form action="{{ route('teacher.kelas.update-payment', $item->id) }}" method="POST">
+                                        @csrf
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">Harga Kelas *</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">Rp</span>
+                                                    <input type="number" name="harga" class="form-control" value="{{ $item->harga }}" min="0" required>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Metode Pembayaran *</label>
+                                                <select name="payment_method" class="form-select" required>
+                                                    <option value="">Pilih Metode</option>
+                                                    <option value="transfer" {{ $item->payment_method == 'transfer' ? 'selected' : '' }}>Transfer Bank</option>
+                                                    <option value="e_wallet" {{ $item->payment_method == 'e_wallet' ? 'selected' : '' }}>E-Wallet (OVO, Gopay, Dana)</option>
+                                                    <option value="qris" {{ $item->payment_method == 'qris' ? 'selected' : '' }}>QRIS</option>
+                                                    <option value="cash" {{ $item->payment_method == 'cash' ? 'selected' : '' }}>Tunai</option>
+                                                    <option value="lainnya" {{ $item->payment_method == 'lainnya' ? 'selected' : '' }}>Lainnya</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Rekening/Akun Pembayaran *</label>
+                                                <textarea name="payment_account" class="form-control" rows="3" required>{{ $item->payment_account }}</textarea>
+                                                <small class="text-muted">Contoh: BCA 1234567890 a.n John Doe</small>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Instruksi Pembayaran (Opsional)</label>
+                                                <textarea name="payment_instructions" class="form-control" rows="2">{{ $item->payment_instructions }}</textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                            <button type="submit" class="btn btn-success">Simpan</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
                         @endforeach
                     </div>
                     @else
@@ -372,7 +477,7 @@
         </div>
     </div>
 
-    <!-- Modal Tambah Kelas (SAMA) -->
+    <!-- Modal Tambah Kelas -->
     <div class="modal fade" id="tambahKelasModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
@@ -380,31 +485,72 @@
                     <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Buat Kelas Baru</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
-                    <form method="POST" action="{{ route('teacher.kelas.create') }}">
-                        @csrf
+                <form method="POST" action="{{ route('teacher.kelas.create') }}">
+                    @csrf
+                    <div class="modal-body">
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Nama Kelas</label>
+                                <label class="form-label">Nama Kelas *</label>
                                 <input type="text" name="nama_kelas" class="form-control" placeholder="Contoh: Bahasa Inggris Pemula A" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Jenis Kursus</label>
+                                <label class="form-label">Jenis Kursus *</label>
                                 <select name="jenis_kursus_id" class="form-select" required>
                                     <option value="">Pilih Jenis Kursus</option>
                                     @foreach($jenisKursus as $jenis)
-                                    <option value="{{ $jenis->id }}">{{ $jenis->nama }}</option>
+                                    <option value="{{ $jenis->id }}">{{ $jenis->nama }} ({{ $jenis->level }})</option>
                                     @endforeach
                                 </select>
                             </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Deskripsi</label>
-                            <textarea name="deskripsi" class="form-control" rows="3" placeholder="Deskripsi kelas"></textarea>
+                        
+                        <!-- SECTION PEMBAYARAN -->
+                        <div class="card border-primary mb-3">
+                            <div class="card-header bg-primary bg-opacity-10 text-primary">
+                                <h6 class="mb-0"><i class="bi bi-credit-card me-2"></i>Informasi Pembayaran</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Harga Kelas *</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">Rp</span>
+                                            <input type="number" name="harga" class="form-control" placeholder="Contoh: 500000" min="0" required>
+                                        </div>
+                                        <small class="text-muted">Harga yang harus dibayar siswa</small>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Metode Pembayaran *</label>
+                                        <select name="payment_method" class="form-select" required>
+                                            <option value="">Pilih Metode</option>
+                                            <option value="transfer">Transfer Bank</option>
+                                            <option value="e_wallet">E-Wallet (OVO, Gopay, Dana)</option>
+                                            <option value="qris">QRIS</option>
+                                            <option value="cash">Tunai</option>
+                                            <option value="lainnya">Lainnya</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Rekening/Akun Pembayaran *</label>
+                                    <textarea name="payment_account" class="form-control" rows="2" placeholder="Contoh: BCA 1234567890 a.n John Doe&#10;atau OVO 081234567890" required></textarea>
+                                    <small class="text-muted">Isi dengan detail rekening/akun untuk pembayaran</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Instruksi Pembayaran (Opsional)</label>
+                                    <textarea name="payment_instructions" class="form-control" rows="2" placeholder="Contoh: Transfer sebelum tanggal ...&#10;Tulis nama dan kelas di keterangan transfer"></textarea>
+                                </div>
+                            </div>
                         </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Deskripsi Kelas</label>
+                            <textarea name="deskripsi" class="form-control" rows="3" placeholder="Deskripsi lengkap tentang kelas ini"></textarea>
+                        </div>
+                        
                         <div class="row">
                             <div class="col-md-4 mb-3">
-                                <label class="form-label">Tanggal Mulai</label>
+                                <label class="form-label">Tanggal Mulai *</label>
                                 <input type="date" name="tanggal_mulai" class="form-control" required>
                             </div>
                             <div class="col-md-4 mb-3">
@@ -412,28 +558,32 @@
                                 <input type="date" name="tanggal_selesai" class="form-control">
                             </div>
                             <div class="col-md-4 mb-3">
-                                <label class="form-label">Kapasitas</label>
+                                <label class="form-label">Kapasitas *</label>
                                 <input type="number" name="kapasitas" class="form-control" placeholder="30" required min="1">
                             </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Jadwal</label>
-                            <input type="time" name="jadwal" class="form-control" required>
-                            <small class="text-muted">Pilih jam untuk kelas</small>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Jadwal *</label>
+                                <input type="time" name="jadwal" class="form-control" required>
+                                <small class="text-muted">Pilih jam untuk kelas</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Status *</label>
+                                <select name="status" class="form-select" required>
+                                    <option value="draft">Draft</option>
+                                    <option value="buka" selected>Buka Pendaftaran</option>
+                                    <option value="berjalan">Berjalan</option>
+                                </select>
+                            </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Status</label>
-                            <select name="status" class="form-select" required>
-                                <option value="draft">Draft</option>
-                                <option value="buka">Buka</option>
-                            </select>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                            <button type="submit" class="btn btn-success">Buat Kelas</button>
-                        </div>
-                    </form>
-                </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-success">Buat Kelas</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -441,12 +591,14 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Set min date untuk tanggal mulai
             const today = new Date().toISOString().split('T')[0];
             const tanggalMulaiInput = document.querySelector('input[name="tanggal_mulai"]');
             if (tanggalMulaiInput) {
                 tanggalMulaiInput.min = today;
             }
             
+            // Auto set tanggal selesai 30 hari setelah tanggal mulai
             const tanggalSelesaiInput = document.querySelector('input[name="tanggal_selesai"]');
             
             if (tanggalMulaiInput && tanggalSelesaiInput) {
@@ -454,12 +606,21 @@
                     if (this.value) {
                         const startDate = new Date(this.value);
                         const endDate = new Date(startDate);
-                        endDate.setDate(startDate.getDate() + 60);
+                        endDate.setDate(startDate.getDate() + 30); // 30 hari
                         tanggalSelesaiInput.value = endDate.toISOString().split('T')[0];
                         tanggalSelesaiInput.min = this.value;
                     }
                 });
             }
+            
+            // Auto dismiss alerts
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    setTimeout(() => bsAlert.close(), 5000);
+                });
+            }, 3000);
         });
     </script>
 </body>

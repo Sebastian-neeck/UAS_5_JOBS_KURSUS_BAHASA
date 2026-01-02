@@ -76,6 +76,19 @@
             align-items: center;
             justify-content: center;
         }
+        
+        .price-tag {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--primary-color);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
     </style>
 </head>
 <body>
@@ -178,6 +191,7 @@
                         $kehadiranAvg = $pendaftaran->avg('persentase_kehadiran') ?? 0;
                         $nilaiAvg = $pendaftaran->avg('nilai_akhir') ?? 0;
                         $aktif = $pendaftaran->whereIn('kelas.status', ['buka', 'berjalan'])->count();
+                        $totalInvestasi = $pendaftaran->sum('total_bayar');
                     @endphp
                     <div class="row g-3 mb-4">
                         <div class="col-md-3">
@@ -230,11 +244,11 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h6 class="mb-0 text-info">Nilai Rata-rata</h6>
-                                            <h4 class="fw-bold mb-0 text-info">{{ number_format($nilaiAvg, 1) }}</h4>
+                                            <h6 class="mb-0 text-info">Total Investasi</h6>
+                                            <h4 class="fw-bold mb-0 text-info">Rp {{ number_format($totalInvestasi, 0, ',', '.') }}</h4>
                                         </div>
                                         <div class="rounded-circle bg-info bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                            <i class="bi bi-bar-chart text-info"></i>
+                                            <i class="bi bi-currency-dollar text-info"></i>
                                         </div>
                                     </div>
                                 </div>
@@ -261,9 +275,19 @@
                                 'proses' => 'warning'
                             ];
                             $kehadiranColor = $item->persentase_kehadiran >= 80 ? 'success' : ($item->persentase_kehadiran >= 60 ? 'warning' : 'danger');
+                            
+                            // Informasi harga
+                            $hargaKelas = $item->kelas->harga ?? $item->kelas->jenisKursus->harga ?? 0;
+                            $hargaAsli = $item->kelas->jenisKursus->harga ?? 0;
+                            $adaDiskon = $item->kelas->harga && $item->kelas->harga != $hargaAsli;
                         @endphp
                         <div class="col-xl-4 col-lg-6 mb-4">
                             <div class="card class-card h-100">
+                                <!-- Price Tag -->
+                                <div class="price-tag">
+                                    Rp {{ number_format($hargaKelas, 0, ',', '.') }}
+                                </div>
+                                
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-start mb-3">
                                         <div>
@@ -282,11 +306,39 @@
                                                 <i class="bi bi-three-dots-vertical"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end">
-                                                <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>Detail Kelas</a></li>
+                                                <li><a class="dropdown-item" href="{{ route('student.kelas.show', $item->kelas->id) }}"><i class="bi bi-eye me-2"></i>Detail Kelas</a></li>
                                                 <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Download Materi</a></li>
                                                 <li><hr class="dropdown-divider"></li>
                                                 <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-box-arrow-right me-2"></i>Keluar Kelas</a></li>
                                             </ul>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Informasi Harga -->
+                                    <div class="mb-3 p-3 bg-light rounded">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <small class="text-muted">Biaya Kursus</small>
+                                                <div class="h5 fw-bold text-primary mb-0">
+                                                    Rp {{ number_format($hargaKelas, 0, ',', '.') }}
+                                                </div>
+                                                @if($adaDiskon)
+                                                    <small class="text-muted">
+                                                        <s>Rp {{ number_format($hargaAsli, 0, ',', '.') }}</s>
+                                                        <span class="badge bg-success ms-1">Diskon!</span>
+                                                    </small>
+                                                @endif
+                                            </div>
+                                            <div>
+                                                <small class="text-muted">Status Bayar</small>
+                                                <div>
+                                                    @if($item->status_pembayaran == 'lunas')
+                                                    <span class="badge bg-success">Lunas</span>
+                                                    @else
+                                                    <span class="badge bg-warning">{{ ucfirst($item->status_pembayaran) }}</span>
+                                                    @endif
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                     

@@ -114,4 +114,10 @@ class User extends Authenticatable
         }
         return 0;
     }
+
+    // ⬇️⬇️⬇️ TAMBAHKAN METHOD BARU ⬇️⬇️⬇️
+    public function getStatusAktifAttribute()
+    {
+        return $this->email_verified_at ? 'Aktif' : 'Non-Aktif';
+    }
 }
